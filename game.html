@@ -1,0 +1,1259 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#050815">
+  <title>별빛 질주</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #050815;
+      color: #eef4ff;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+    }
+
+    body {
+      height: 100vh;
+      height: 100dvh;
+      background:
+        radial-gradient(ellipse at 50% 35%, #101938 0%, #080d20 48%, #040610 100%);
+    }
+
+    button {
+      appearance: none;
+      border: 0;
+      border-radius: 0;
+      padding: 9px 12px;
+      color: #eaf5ff;
+      background: #19213b;
+      font: inherit;
+      font-size: .82rem;
+      font-weight: 650;
+      cursor: pointer;
+    }
+
+    button:hover { background: #273253; }
+    button:focus-visible { outline: 2px solid #7beaff; outline-offset: 3px; }
+
+    .game {
+      width: 100%;
+      height: 100%;
+      display: grid;
+      grid-template-rows: auto auto minmax(0, 1fr) auto;
+      overflow: hidden;
+      padding:
+        max(10px, env(safe-area-inset-top))
+        max(14px, env(safe-area-inset-right))
+        max(8px, env(safe-area-inset-bottom))
+        max(14px, env(safe-area-inset-left));
+    }
+
+    .topline {
+      min-height: 48px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 0 2px 6px;
+    }
+
+    h1 {
+      margin: 0;
+      color: #eff6ff;
+      font-size: clamp(1.05rem, 3vw, 1.45rem);
+      font-weight: 760;
+      letter-spacing: -.055em;
+    }
+
+    .subtitle {
+      margin: 2px 0 0;
+      color: #8d9bc4;
+      font-size: .72rem;
+      letter-spacing: .025em;
+    }
+
+    .stage-label {
+      flex: 0 0 auto;
+      color: #9cafff;
+      font-size: .72rem;
+      font-weight: 750;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+    }
+
+    .hud {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      align-items: center;
+      gap: clamp(4px, 2.5vw, 22px);
+      min-height: 48px;
+      padding: 4px 2px 9px;
+    }
+
+    .stat {
+      min-width: 0;
+      display: grid;
+      grid-template-rows: auto auto;
+      gap: 1px;
+      padding-left: 9px;
+      border-left: 2px solid #26314e;
+    }
+
+    .stat:nth-child(1) { border-color: #69d9ff; }
+    .stat:nth-child(2) { border-color: #ffd879; }
+    .stat:nth-child(3) { border-color: #ffd879; }
+    .stat:nth-child(4) { border-color: #ff8296; }
+    .stat:nth-child(5) { border-color: #b393ff; }
+
+    .stat-label {
+      overflow: hidden;
+      color: #8491b7;
+      font-size: clamp(.55rem, 1.6vw, .65rem);
+      font-weight: 700;
+      letter-spacing: .09em;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .stat-value {
+      display: block;
+      overflow: hidden;
+      color: #f2f6ff;
+      font-size: clamp(.9rem, 3.5vw, 1.18rem);
+      font-weight: 780;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.15;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    #shieldTime { color: #c1a8ff; }
+    .timer.warning { color: #ff9a88; }
+
+    .arena {
+      position: relative;
+      min-width: 0;
+      min-height: 0;
+      overflow: hidden;
+      background:
+        radial-gradient(ellipse at 50% 55%, #17234a70, transparent 62%),
+        linear-gradient(180deg, #091027 0%, #0b1124 100%);
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    #gameCanvas, #feedbackCanvas {
+      position: absolute;
+      inset: 0;
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    #feedbackCanvas { pointer-events: none; }
+
+    .mode-label {
+      position: absolute;
+      top: 10px;
+      left: 12px;
+      color: #7181a9;
+      font-size: .6rem;
+      font-weight: 700;
+      letter-spacing: .13em;
+      pointer-events: none;
+    }
+
+    .overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      background: #050816c9;
+      text-align: center;
+      backdrop-filter: blur(7px);
+    }
+
+    .overlay[hidden] { display: none; }
+
+    .overlay-content {
+      width: min(100%, 340px);
+      padding: 12px;
+    }
+
+    .overlay h2 {
+      margin: 0 0 8px;
+      color: #f4f7ff;
+      font-size: clamp(1.5rem, 6vw, 2.2rem);
+      letter-spacing: -.055em;
+    }
+
+    .overlay p {
+      margin: 0 0 20px;
+      color: #a7b5d8;
+      font-size: .95rem;
+      line-height: 1.65;
+      white-space: pre-line;
+    }
+
+    .overlay button {
+      min-width: 128px;
+      padding: 12px 18px;
+      color: #07101f;
+      background: #8ce9ff;
+    }
+
+    .footer {
+      min-height: 38px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 7px 2px 0;
+      color: #8491b7;
+      font-size: .72rem;
+    }
+
+    .hint {
+      overflow: hidden;
+      margin: 0;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .actions {
+      flex: 0 0 auto;
+      display: flex;
+      gap: 6px;
+    }
+
+    .actions button { padding: 7px 10px; }
+    #restart { color: #f8d88a; background: transparent; }
+    #restart:hover { background: #ffffff12; }
+
+    @media (max-height: 460px) {
+      .game {
+        padding-top: max(4px, env(safe-area-inset-top));
+        padding-bottom: max(4px, env(safe-area-inset-bottom));
+      }
+
+      .topline { min-height: 34px; padding-bottom: 2px; }
+      .subtitle { display: none; }
+      .hud { min-height: 38px; padding: 2px 2px 5px; }
+      .footer { min-height: 30px; padding-top: 3px; }
+      .stat { padding-left: 6px; }
+    }
+
+    @media (max-width: 360px) {
+      .game {
+        padding-left: max(9px, env(safe-area-inset-left));
+        padding-right: max(9px, env(safe-area-inset-right));
+      }
+
+      .hud { gap: 3px; }
+      .stat { padding-left: 5px; }
+      .actions button { padding: 7px 7px; font-size: .74rem; }
+      .footer { font-size: .66rem; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="game">
+    <header class="topline">
+      <div>
+        <h1>✦ 별빛 질주</h1>
+        <p class="subtitle">별을 모으고, 운석을 피하세요</p>
+      </div>
+      <div class="stage-label" id="stage">구간 1</div>
+    </header>
+
+    <section class="hud" aria-label="게임 정보">
+      <div class="stat">
+        <span class="stat-label">남은 시간</span>
+        <span class="stat-value timer" id="time">30초</span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">점수</span>
+        <span class="stat-value" id="score">0</span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">별</span>
+        <span class="stat-value" id="starCount">0</span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">목숨</span>
+        <span class="stat-value" id="lives">♥ ♥ ♥</span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">보호막</span>
+        <span class="stat-value" id="shieldTime">대기</span>
+      </div>
+    </section>
+
+    <div class="arena" id="arena">
+      <canvas id="gameCanvas" aria-label="우주선 게임 화면"></canvas>
+      <canvas id="feedbackCanvas" aria-hidden="true"></canvas>
+      <span class="mode-label" id="modeLabel">WEBGL · 3D</span>
+      <div class="overlay" id="pauseOverlay" hidden>
+        <div class="overlay-content">
+          <h2>잠시 정지</h2>
+          <p>게임 시간은 멈춰 있어요.</p>
+          <button id="resume" type="button">계속하기</button>
+        </div>
+      </div>
+      <div class="overlay" id="resultOverlay" hidden>
+        <div class="overlay-content">
+          <h2 id="resultTitle">항해 종료</h2>
+          <p id="resultText"></p>
+          <button id="overlayRestart" type="button">다시 시작</button>
+        </div>
+      </div>
+    </div>
+
+    <footer class="footer">
+      <p class="hint">← → / A D 이동 · 드래그 조작 · P 일시정지 · 별 +10</p>
+      <div class="actions">
+        <button id="pause" type="button" aria-pressed="false">일시정지</button>
+        <button id="restart" type="button">다시 시작</button>
+      </div>
+    </footer>
+  </main>
+
+  <script>
+    (() => {
+      let canvas = document.getElementById("gameCanvas");
+      const feedbackCanvas = document.getElementById("feedbackCanvas");
+      const arena = document.getElementById("arena");
+      const pauseOverlay = document.getElementById("pauseOverlay");
+      const resultOverlay = document.getElementById("resultOverlay");
+      const resultTitle = document.getElementById("resultTitle");
+      const resultText = document.getElementById("resultText");
+      const timeDisplay = document.getElementById("time");
+      const scoreDisplay = document.getElementById("score");
+      const starDisplay = document.getElementById("starCount");
+      const livesDisplay = document.getElementById("lives");
+      const shieldDisplay = document.getElementById("shieldTime");
+      const stageDisplay = document.getElementById("stage");
+      const modeLabel = document.getElementById("modeLabel");
+      const pauseButton = document.getElementById("pause");
+      const keys = new Set();
+      const starscape = Array.from({ length: 100 }, () => ({
+        x: Math.random(),
+        y: Math.random(),
+        size: Math.random() * 1.5 + .35,
+        speed: Math.random() * 19 + 8,
+        alpha: Math.random() * .58 + .2
+      }));
+
+      let ctx = null;
+      let fxCtx = feedbackCanvas.getContext("2d");
+      let gl = null;
+      let shaderProgram = null;
+      let vertexBuffer = null;
+      let positionLocation = -1;
+      let colorLocation = -1;
+      let matrixLocation = null;
+      let width = 0;
+      let height = 0;
+      let pixelRatio = 1;
+      let player;
+      let meteors = [];
+      let collectibles = [];
+      let particles = [];
+      let floatingTexts = [];
+      let score = 0;
+      let starsCollected = 0;
+      let lives = 3;
+      let remaining = 30;
+      let elapsed = 0;
+      let shieldRemaining = 0;
+      let stage = 1;
+      let meteorClock = 0;
+      let starClock = 0;
+      let shieldClock = 0;
+      let clockClock = 0;
+      let firstClockSpawned = false;
+      let running = true;
+      let paused = false;
+      let pointerDown = false;
+      let lastTime = 0;
+      let toast = "";
+      let toastTime = 0;
+      let animationFrame = 0;
+
+      function compileShader(type, source) {
+        const shader = gl.createShader(type);
+        gl.shaderSource(shader, source);
+        gl.compileShader(shader);
+        if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+          const message = gl.getShaderInfoLog(shader);
+          gl.deleteShader(shader);
+          throw new Error(`WebGL shader compilation failed: ${message}`);
+        }
+        return shader;
+      }
+
+      function initializeWebGL() {
+        gl = canvas.getContext("webgl", {
+          alpha: false,
+          antialias: true,
+          powerPreference: "high-performance"
+        });
+        if (!gl) return false;
+
+        const vertexShader = compileShader(gl.VERTEX_SHADER, `
+          attribute vec3 aPosition;
+          attribute vec3 aColor;
+          uniform mat4 uViewProjection;
+          varying vec3 vColor;
+          void main() {
+            gl_Position = uViewProjection * vec4(aPosition, 1.0);
+            vColor = aColor;
+          }
+        `);
+        const fragmentShader = compileShader(gl.FRAGMENT_SHADER, `
+          precision mediump float;
+          varying vec3 vColor;
+          void main() {
+            gl_FragColor = vec4(vColor, 1.0);
+          }
+        `);
+        shaderProgram = gl.createProgram();
+        gl.attachShader(shaderProgram, vertexShader);
+        gl.attachShader(shaderProgram, fragmentShader);
+        gl.linkProgram(shaderProgram);
+        if (!gl.getProgramParameter(shaderProgram, gl.LINK_STATUS)) {
+          throw new Error(`WebGL program linking failed: ${gl.getProgramInfoLog(shaderProgram)}`);
+        }
+
+        gl.useProgram(shaderProgram);
+        vertexBuffer = gl.createBuffer();
+        positionLocation = gl.getAttribLocation(shaderProgram, "aPosition");
+        colorLocation = gl.getAttribLocation(shaderProgram, "aColor");
+        matrixLocation = gl.getUniformLocation(shaderProgram, "uViewProjection");
+        gl.enable(gl.DEPTH_TEST);
+        gl.depthFunc(gl.LEQUAL);
+        gl.disable(gl.CULL_FACE);
+        return true;
+      }
+
+      function useCanvasFallback(error) {
+        if (error) console.warn("3D renderer unavailable; using 2D mode.", error);
+        const replacement = canvas.cloneNode(false);
+        canvas.replaceWith(replacement);
+        canvas = replacement;
+        gl = null;
+        shaderProgram = null;
+        ctx = canvas.getContext("2d");
+        if (!ctx) throw new Error("Neither WebGL nor 2D canvas is available.");
+        modeLabel.textContent = "2D · 대체 모드";
+      }
+
+      try {
+        if (!initializeWebGL()) useCanvasFallback();
+      } catch (error) {
+        useCanvasFallback(error);
+      }
+
+      function resize() {
+        const rect = arena.getBoundingClientRect();
+        const oldWidth = width;
+        const oldHeight = height;
+        width = rect.width;
+        height = rect.height;
+        pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+
+        canvas.width = Math.max(1, Math.round(width * pixelRatio));
+        canvas.height = Math.max(1, Math.round(height * pixelRatio));
+        feedbackCanvas.width = Math.max(1, Math.round(width * pixelRatio));
+        feedbackCanvas.height = Math.max(1, Math.round(height * pixelRatio));
+        fxCtx = feedbackCanvas.getContext("2d");
+        fxCtx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+
+        if (gl) {
+          gl.viewport(0, 0, canvas.width, canvas.height);
+        } else {
+          ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+        }
+
+        if (player) {
+          player.x = oldWidth ? player.x / oldWidth * width : width / 2;
+          player.y = height - Math.min(58, height * .12);
+          for (const entity of [...meteors, ...collectibles]) {
+            entity.x = oldWidth ? entity.x / oldWidth * width : width / 2;
+            entity.y = oldHeight ? entity.y / oldHeight * height : 0;
+          }
+        }
+      }
+
+      function setPaused(value) {
+        if (!running) return;
+        paused = value;
+        pauseOverlay.hidden = !paused;
+        pauseButton.textContent = paused ? "계속하기" : "일시정지";
+        pauseButton.setAttribute("aria-pressed", String(paused));
+        lastTime = performance.now();
+        if (paused) keys.clear();
+      }
+
+      function togglePause() {
+        if (running) setPaused(!paused);
+      }
+
+      function updateHud() {
+        timeDisplay.textContent = `${Math.ceil(remaining)}초`;
+        timeDisplay.classList.toggle("warning", remaining <= 8);
+        scoreDisplay.textContent = String(score);
+        starDisplay.textContent = String(starsCollected);
+        livesDisplay.textContent = lives > 0 ? Array(lives).fill("♥").join(" ") : "—";
+        shieldDisplay.textContent = shieldRemaining > 0 ? `${shieldRemaining.toFixed(1)}초` : "대기";
+        shieldDisplay.setAttribute("aria-label", shieldRemaining > 0
+          ? `보호막 ${shieldRemaining.toFixed(1)}초 남음`
+          : "보호막 대기 중");
+        stageDisplay.textContent = `구간 ${stage}`;
+      }
+
+      function resetGame() {
+        cancelAnimationFrame(animationFrame);
+        score = 0;
+        starsCollected = 0;
+        lives = 3;
+        remaining = 30;
+        elapsed = 0;
+        shieldRemaining = 0;
+        stage = 1;
+        meteorClock = 0;
+        starClock = 0;
+        shieldClock = 0;
+        clockClock = 0;
+        firstClockSpawned = false;
+        meteors = [];
+        collectibles = [];
+        particles = [];
+        floatingTexts = [];
+        toast = "";
+        toastTime = 0;
+        running = true;
+        paused = false;
+        player = {
+          x: width / 2,
+          y: height - Math.min(58, height * .12),
+          radius: 11,
+          speed: 810,
+          velocityX: 0
+        };
+        pauseOverlay.hidden = true;
+        resultOverlay.hidden = true;
+        pauseButton.textContent = "일시정지";
+        pauseButton.setAttribute("aria-pressed", "false");
+        lastTime = performance.now();
+        updateHud();
+        animationFrame = requestAnimationFrame(loop);
+      }
+
+      function spawnMeteor() {
+        const radius = 8 + Math.random() * 5;
+        const difficulty = Math.min(elapsed / 30, 1);
+        meteors.push({
+          x: radius + Math.random() * Math.max(0, width - radius * 2),
+          y: -radius,
+          radius,
+          speed: 105 + Math.random() * 60 + difficulty * 95,
+          drift: (Math.random() - .5) * 32,
+          hit: false,
+          angle: Math.random() * Math.PI * 2,
+          spin: (Math.random() - .5) * 2
+        });
+      }
+
+      function spawnCollectible(kind) {
+        const radius = kind === "clock" ? 11 : kind === "shield" ? 12 : 9;
+        collectibles.push({
+          kind,
+          x: radius + Math.random() * Math.max(0, width - radius * 2),
+          y: -radius,
+          radius,
+          speed: 85 + Math.random() * 35 + Math.min(elapsed, 40) * 1.3,
+          phase: Math.random() * Math.PI * 2
+        });
+      }
+
+      function addToast(message) {
+        toast = message;
+        toastTime = 1.35;
+      }
+
+      function addFloatingText(message, x, y, color) {
+        floatingTexts.push({
+          message,
+          x,
+          y,
+          color,
+          remaining: 1,
+          duration: 1
+        });
+      }
+
+      function burst(x, y, color, count = 10) {
+        for (let i = 0; i < count; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = 35 + Math.random() * 95;
+          particles.push({
+            x, y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            life: .35 + Math.random() * .4,
+            maxLife: .75,
+            color,
+            size: 1.5 + Math.random() * 2
+          });
+        }
+      }
+
+      function finish(won) {
+        if (!running) return;
+        running = false;
+        paused = false;
+        pauseOverlay.hidden = true;
+        pauseButton.setAttribute("aria-pressed", "false");
+        resultTitle.textContent = won ? "완주!" : "항해 종료";
+        resultText.textContent = won
+          ? `제한 시간을 완주했어요.\n별 ${starsCollected}개 · 최종 점수 ${score}점`
+          : `우주선의 목숨이 다했어요.\n별 ${starsCollected}개 · 최종 점수 ${score}점`;
+        resultOverlay.hidden = false;
+      }
+
+      function movePlayerToClientX(clientX) {
+        const rect = arena.getBoundingClientRect();
+        player.x = Math.max(player.radius + 3, Math.min(width - player.radius - 3, clientX - rect.left));
+        player.velocityX = 0;
+      }
+
+      function update(dt) {
+        elapsed += dt;
+        remaining -= dt;
+        if (remaining <= 0) {
+          remaining = 0;
+          updateHud();
+          finish(true);
+          return;
+        }
+
+        const newStage = Math.min(3, Math.floor(elapsed / 10) + 1);
+        if (newStage > stage) {
+          stage = newStage;
+          addToast(`구간 ${stage}`);
+        }
+
+        const difficulty = Math.min(elapsed / 28, 1);
+        const direction = (keys.has("ArrowRight") || keys.has("d") || keys.has("D") ? 1 : 0)
+          - (keys.has("ArrowLeft") || keys.has("a") || keys.has("A") ? 1 : 0);
+        player.speed = 810 + difficulty * 480;
+        const targetVelocity = direction * player.speed;
+        const response = direction === 0 ? 5 : 12;
+        player.velocityX += (targetVelocity - player.velocityX) * (1 - Math.exp(-response * dt));
+        const nextX = player.x + player.velocityX * dt;
+        player.x = Math.max(player.radius + 3, Math.min(width - player.radius - 3, nextX));
+        if (player.x !== nextX) player.velocityX = 0;
+        const shieldWasActive = shieldRemaining > 0;
+        shieldRemaining = Math.max(0, shieldRemaining - dt);
+        if (shieldWasActive && shieldRemaining === 0) addToast("보호막 종료");
+
+        meteorClock += dt;
+        const meteorInterval = Math.max(.34, .95 - difficulty * .48);
+        if (meteorClock >= meteorInterval) {
+          meteorClock -= meteorInterval;
+          spawnMeteor();
+          if (elapsed > 12 && Math.random() < difficulty * .32) spawnMeteor();
+        }
+
+        starClock += dt;
+        const starInterval = Math.max(.58, 1.55 - difficulty * .7);
+        if (starClock >= starInterval) {
+          starClock -= starInterval;
+          spawnCollectible("star");
+          if (elapsed > 18 && Math.random() < difficulty * .3) spawnCollectible("star");
+        }
+
+        shieldClock += dt;
+        if (shieldClock >= 10) {
+          shieldClock -= 10;
+          spawnCollectible("shield");
+        }
+
+        if (!firstClockSpawned && elapsed >= 20) {
+          spawnCollectible("clock");
+          firstClockSpawned = true;
+          clockClock = 0;
+        } else if (firstClockSpawned) {
+          clockClock += dt;
+          if (clockClock >= 8) {
+            clockClock -= 8;
+            spawnCollectible("clock");
+          }
+        }
+
+        for (const meteor of meteors) {
+          meteor.y += meteor.speed * dt;
+          meteor.x += meteor.drift * dt;
+          meteor.angle += meteor.spin * dt;
+          if (meteor.x < meteor.radius || meteor.x > width - meteor.radius) meteor.drift *= -1;
+        }
+
+        for (const item of collectibles) {
+          item.y += item.speed * dt;
+          item.phase += dt * 4;
+          const dx = item.x - player.x;
+          const dy = item.y - player.y;
+          const pickupDistance = item.kind === "star" ? 25 : 24;
+          if (Math.hypot(dx, dy) >= pickupDistance || item.collected) continue;
+
+          item.collected = true;
+          if (item.kind === "star") {
+            starsCollected++;
+            score += 10;
+            addFloatingText("+10", item.x, item.y, "#ffe27a");
+            burst(item.x, item.y, "#ffe27a", 12);
+          } else if (item.kind === "shield") {
+            shieldRemaining = 3;
+            addFloatingText("보호막!", item.x, item.y, "#c7a6ff");
+            burst(item.x, item.y, "#ad83ff", 16);
+          } else {
+            remaining += 8;
+            addFloatingText("+8초", item.x, item.y, "#70f3c1");
+            burst(item.x, item.y, "#75f0c2", 12);
+          }
+        }
+
+        for (const meteor of meteors) {
+          if (meteor.hit) continue;
+          const dx = meteor.x - player.x;
+          const dy = meteor.y - player.y;
+          const distance = Math.hypot(dx, dy);
+          const collisionDistance = meteor.radius * .72 + player.radius * .72;
+          if (distance < collisionDistance) {
+            meteor.hit = true;
+            if (shieldRemaining > 0) {
+              addFloatingText("막았다!", player.x, player.y - 20, "#c7a6ff");
+              burst(player.x, player.y, "#ad83ff", 16);
+            } else {
+              lives = Math.max(0, lives - 1);
+              addFloatingText("−1", player.x, player.y - 20, "#ff8296");
+              burst(player.x, player.y, "#ff6d79", 18);
+              if (lives === 0) {
+                updateHud();
+                finish(false);
+                return;
+              }
+            }
+          } else if (!meteor.nearMissed && dy > -12 && dy < 22
+              && distance < collisionDistance + 16 && distance > collisionDistance) {
+            meteor.nearMissed = true;
+            score += 5;
+            addFloatingText("+5", meteor.x, meteor.y, "#9feaff");
+          }
+        }
+
+        meteors = meteors.filter(meteor => meteor.y < height + meteor.radius + 5);
+        collectibles = collectibles.filter(item => !item.collected && item.y < height + item.radius + 5);
+
+        for (const particle of particles) {
+          particle.x += particle.vx * dt;
+          particle.y += particle.vy * dt;
+          particle.life -= dt;
+          particle.vx *= .98;
+          particle.vy *= .98;
+        }
+        particles = particles.filter(particle => particle.life > 0);
+
+        for (const text of floatingTexts) {
+          text.y -= 27 * dt;
+          text.remaining -= dt;
+        }
+        floatingTexts = floatingTexts.filter(text => text.remaining > 0);
+        toastTime = Math.max(0, toastTime - dt);
+        updateHud();
+      }
+
+      function drawShip2D() {
+        ctx.save();
+        ctx.translate(player.x, player.y);
+        ctx.scale(1.4, 1.4);
+        ctx.shadowColor = "#6fe6ff";
+        ctx.shadowBlur = 22;
+        if (shieldRemaining > 0) {
+          ctx.strokeStyle = "#bd9bff";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(0, 0, 25 + Math.sin(elapsed * 8) * 1.5, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.fillStyle = "#53dfff";
+        ctx.strokeStyle = "#e9fbff";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(0, -14);
+        ctx.lineTo(12, 10);
+        ctx.lineTo(0, 6);
+        ctx.lineTo(-12, 10);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath();
+        ctx.ellipse(0, -1, 3.5, 5.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#ffb95e";
+        ctx.beginPath();
+        ctx.moveTo(-4, 9);
+        ctx.lineTo(0, 17 + Math.random() * 5);
+        ctx.lineTo(4, 9);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function drawMeteor2D(meteor) {
+        ctx.save();
+        ctx.translate(meteor.x, meteor.y);
+        ctx.rotate(meteor.angle);
+        ctx.fillStyle = "#b97666";
+        ctx.strokeStyle = "#ffc09a";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        for (let i = 0; i < 9; i++) {
+          const angle = i * Math.PI * 2 / 9;
+          const radius = meteor.radius * (i % 2 ? .82 : 1 + Math.sin(i * 7) * .1);
+          const x = Math.cos(angle) * radius;
+          const y = Math.sin(angle) * radius;
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = "#8e594f";
+        ctx.beginPath();
+        ctx.arc(-2, -1, meteor.radius * .2, 0, Math.PI * 2);
+        ctx.arc(3, 3, meteor.radius * .14, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function drawItem2D(item) {
+        const bob = Math.sin(item.phase) * 2;
+        ctx.save();
+        ctx.translate(item.x, item.y + bob);
+        if (item.kind === "star") {
+          ctx.shadowColor = "#ffdf68";
+          ctx.shadowBlur = 15;
+          ctx.fillStyle = "#ffdf68";
+          ctx.beginPath();
+          for (let i = 0; i < 10; i++) {
+            const angle = -Math.PI / 2 + i * Math.PI / 5;
+            const radius = i % 2 ? item.radius * .46 : item.radius;
+            const x = Math.cos(angle) * radius;
+            const y = Math.sin(angle) * radius;
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.closePath();
+          ctx.fill();
+        } else {
+          const isShield = item.kind === "shield";
+          ctx.shadowColor = isShield ? "#b493ff" : "#72f1c0";
+          ctx.shadowBlur = 16;
+          ctx.fillStyle = isShield ? "#a57cff" : "#64e8b3";
+          ctx.beginPath();
+          ctx.arc(0, 0, item.radius, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.shadowBlur = 0;
+          ctx.strokeStyle = isShield ? "#f1e8ff" : "#123c42";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          if (isShield) {
+            ctx.arc(0, 0, item.radius * .58, 0, Math.PI * 2);
+          } else {
+            ctx.moveTo(0, -5);
+            ctx.lineTo(0, 1);
+            ctx.lineTo(4, 3);
+          }
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      function drawFeedback() {
+        fxCtx.clearRect(0, 0, width, height);
+        for (const text of floatingTexts) {
+          const alpha = Math.min(1, text.remaining / .25);
+          fxCtx.save();
+          fxCtx.globalAlpha = alpha;
+          fxCtx.textAlign = "center";
+          fxCtx.font = "800 19px system-ui, sans-serif";
+          fxCtx.fillStyle = text.color;
+          fxCtx.shadowColor = "#060918";
+          fxCtx.shadowBlur = 8;
+          fxCtx.fillText(text.message, text.x, text.y);
+          fxCtx.restore();
+        }
+        if (toastTime > 0) {
+          fxCtx.save();
+          fxCtx.globalAlpha = Math.min(1, toastTime * 2);
+          fxCtx.textAlign = "center";
+          fxCtx.font = "750 18px system-ui, sans-serif";
+          fxCtx.fillStyle = "#d6e8ff";
+          fxCtx.shadowColor = "#050815";
+          fxCtx.shadowBlur = 8;
+          fxCtx.fillText(toast, width / 2, height * .17);
+          fxCtx.restore();
+        }
+      }
+
+      function draw2D() {
+        ctx.clearRect(0, 0, width, height);
+        const gradient = ctx.createLinearGradient(0, 0, 0, height);
+        gradient.addColorStop(0, "#091027");
+        gradient.addColorStop(.58, "#101b39");
+        gradient.addColorStop(1, "#080d1e");
+        ctx.fillStyle = gradient;
+        ctx.fillRect(0, 0, width, height);
+
+        for (const star of starscape) {
+          if (!paused && running) {
+            star.y += star.speed / Math.max(height, 1) * .016;
+            if (star.y > 1) {
+              star.y = 0;
+              star.x = Math.random();
+            }
+          }
+          ctx.globalAlpha = star.alpha;
+          ctx.fillStyle = "#dce7ff";
+          ctx.beginPath();
+          ctx.arc(star.x * width, star.y * height, star.size, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+
+        for (const item of collectibles) drawItem2D(item);
+        for (const meteor of meteors) drawMeteor2D(meteor);
+        for (const particle of particles) {
+          ctx.globalAlpha = Math.max(0, particle.life / particle.maxLife);
+          ctx.fillStyle = particle.color;
+          ctx.beginPath();
+          ctx.arc(particle.x, particle.y, particle.size, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+        drawShip2D();
+        drawFeedback();
+      }
+
+      function dot(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+      function cross(a, b) {
+        return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+      }
+      function normalize(vector) {
+        const length = Math.hypot(vector[0], vector[1], vector[2]) || 1;
+        return [vector[0] / length, vector[1] / length, vector[2] / length];
+      }
+
+      function lookAt(eye, target, up) {
+        const z = normalize([eye[0] - target[0], eye[1] - target[1], eye[2] - target[2]]);
+        const x = normalize(cross(up, z));
+        const y = cross(z, x);
+        return new Float32Array([
+          x[0], y[0], z[0], 0,
+          x[1], y[1], z[1], 0,
+          x[2], y[2], z[2], 0,
+          -dot(x, eye), -dot(y, eye), -dot(z, eye), 1
+        ]);
+      }
+
+      function perspective(fov, aspect, near, far) {
+        const f = 1 / Math.tan(fov / 2);
+        const range = 1 / (near - far);
+        return new Float32Array([
+          f / aspect, 0, 0, 0,
+          0, f, 0, 0,
+          0, 0, (near + far) * range, -1,
+          0, 0, near * far * 2 * range, 0
+        ]);
+      }
+
+      function multiplyMatrices(a, b) {
+        const out = new Float32Array(16);
+        for (let column = 0; column < 4; column++) {
+          for (let row = 0; row < 4; row++) {
+            out[column * 4 + row] =
+              a[row] * b[column * 4] +
+              a[4 + row] * b[column * 4 + 1] +
+              a[8 + row] * b[column * 4 + 2] +
+              a[12 + row] * b[column * 4 + 3];
+          }
+        }
+        return out;
+      }
+
+      function hexColor(hex, factor = 1) {
+        const value = Number.parseInt(hex.slice(1), 16);
+        return [
+          ((value >> 16) & 255) / 255 * factor,
+          ((value >> 8) & 255) / 255 * factor,
+          (value & 255) / 255 * factor
+        ];
+      }
+
+      function addTriangle(vertices, a, b, c, color) {
+        for (const point of [a, b, c]) {
+          vertices.push(point[0], point[1], point[2], color[0], color[1], color[2]);
+        }
+      }
+
+      function addQuad(vertices, a, b, c, d, color) {
+        addTriangle(vertices, a, b, c, color);
+        addTriangle(vertices, a, c, d, color);
+      }
+
+      function addSphere(vertices, center, radii, color, segments = 8) {
+        const rings = Math.max(5, Math.floor(segments * .7));
+        for (let row = 0; row < rings; row++) {
+          const phi0 = Math.PI * row / rings;
+          const phi1 = Math.PI * (row + 1) / rings;
+          for (let column = 0; column < segments; column++) {
+            const theta0 = Math.PI * 2 * column / segments;
+            const theta1 = Math.PI * 2 * (column + 1) / segments;
+            const point = (phi, theta) => [
+              center[0] + Math.sin(phi) * Math.cos(theta) * radii[0],
+              center[1] + Math.cos(phi) * radii[1],
+              center[2] + Math.sin(phi) * Math.sin(theta) * radii[2]
+            ];
+            const shade = .72 + .28 * Math.sin((row + 1) / rings * Math.PI);
+            const faceColor = color.map(channel => channel * shade);
+            const a = point(phi0, theta0);
+            const b = point(phi1, theta0);
+            const c = point(phi1, theta1);
+            const d = point(phi0, theta1);
+            addQuad(vertices, a, b, c, d, faceColor);
+          }
+        }
+      }
+
+      function addGroundRing(vertices, x, z, radius, color) {
+        const segments = 20;
+        const inner = radius * .86;
+        for (let i = 0; i < segments; i++) {
+          const a0 = Math.PI * 2 * i / segments;
+          const a1 = Math.PI * 2 * (i + 1) / segments;
+          const p = (angle, r) => [x + Math.cos(angle) * r, .035, z + Math.sin(angle) * r];
+          addQuad(vertices, p(a0, radius), p(a1, radius), p(a1, inner), p(a0, inner), color);
+        }
+      }
+
+      function addVerticalShieldRing(vertices, x, y, z, radius, color) {
+        const segments = 28;
+        const inner = radius * .9;
+        for (let i = 0; i < segments; i++) {
+          const a0 = Math.PI * 2 * i / segments;
+          const a1 = Math.PI * 2 * (i + 1) / segments;
+          const p = (angle, r) => [x + Math.cos(angle) * r, y + Math.sin(angle) * r, z];
+          addQuad(vertices, p(a0, radius), p(a1, radius), p(a1, inner), p(a0, inner), color);
+        }
+      }
+
+      function addStarMesh(vertices, x, y, z, radius, rotation) {
+        const points = [];
+        for (let i = 0; i < 10; i++) {
+          const angle = rotation - Math.PI / 2 + i * Math.PI / 5;
+          const r = i % 2 ? radius * .44 : radius;
+          points.push([x + Math.cos(angle) * r, y + Math.sin(angle) * r, z]);
+        }
+        const center = [x, y, z];
+        const gold = hexColor("#ffd96c");
+        for (let i = 0; i < points.length; i++) {
+          addTriangle(vertices, center, points[i], points[(i + 1) % points.length],
+            gold.map(channel => channel * (i % 2 ? .86 : 1.08)));
+        }
+      }
+
+      function worldX(x) {
+        return ((x / Math.max(width, 1)) - .5) * 5.2;
+      }
+
+      function worldZ(y) {
+        return -((player.y - y) / Math.max(player.y, 1)) * 30;
+      }
+
+      function drawWorld3D() {
+        const vertices = [];
+        const floorColor = hexColor("#172442", .64);
+        const laneColor = hexColor("#38517b", .55);
+        const farLaneColor = hexColor("#243759", .45);
+
+        addQuad(vertices, [-7, 0, 8], [7, 0, 8], [7, 0, -42], [-7, 0, -42], floorColor);
+        for (const x of [-5.2, -2.6, 0, 2.6, 5.2]) {
+          const lineColor = Math.abs(x) === 2.6 ? laneColor : farLaneColor;
+          addQuad(vertices, [x - .012, .012, 8], [x + .012, .012, 8],
+            [x + .012, .012, -42], [x - .012, .012, -42], lineColor);
+        }
+        for (let z = 6; z > -42; z -= 3) {
+          const fade = Math.max(.18, 1 - Math.max(0, -z) / 48);
+          addQuad(vertices, [-5.2, .016, z], [5.2, .016, z],
+            [5.2, .016, z - .018], [-5.2, .016, z - .018],
+            hexColor("#30436a", fade * .56));
+        }
+
+        for (let i = 0; i < starscape.length; i++) {
+          const star = starscape[i];
+          const x = (star.x - .5) * 15;
+          const y = 2.2 + star.y * 8;
+          const z = -8 - ((i * 13) % 31);
+          const r = star.size * .012;
+          const color = hexColor(i % 11 === 0 ? "#9cbcff" : "#cfddff", star.alpha);
+          addQuad(vertices, [x - r, y, z], [x, y + r, z], [x + r, y, z], [x, y - r, z], color);
+        }
+
+        for (const meteor of meteors) {
+          const x = worldX(meteor.x);
+          const z = worldZ(meteor.y);
+          const r = .18 + meteor.radius * .009;
+          addGroundRing(vertices, x, z, r * 2.8, hexColor("#f08d78", .52));
+          addSphere(vertices, [x, .36, z], [r * 1.15, r, r], hexColor("#ce806c"), 9);
+        }
+
+        for (const item of collectibles) {
+          const x = worldX(item.x);
+          const z = worldZ(item.y);
+          const floatY = .85 + Math.sin(item.phase) * .08;
+          if (item.kind === "star") {
+            addGroundRing(vertices, x, z, .48, hexColor("#f2c95f", .62));
+            addStarMesh(vertices, x, floatY, z, .32, elapsed * 1.3 + item.phase);
+            addSphere(vertices, [x, floatY, z], [.09, .09, .09], hexColor("#fff0a7"), 6);
+          } else if (item.kind === "shield") {
+            addGroundRing(vertices, x, z, .54, hexColor("#a87cff", .72));
+            addSphere(vertices, [x, floatY, z], [.27, .27, .27], hexColor("#9c70ef"), 9);
+            addVerticalShieldRing(vertices, x, floatY, z, .38, hexColor("#d4bbff"));
+          } else {
+            addGroundRing(vertices, x, z, .5, hexColor("#5fe6bd", .68));
+            addSphere(vertices, [x, floatY, z], [.25, .25, .25], hexColor("#54d6ad"), 9);
+            addQuad(vertices, [x - .03, floatY - .1, z + .22], [x + .03, floatY - .1, z + .22],
+              [x + .03, floatY + .04, z + .22], [x - .03, floatY + .04, z + .22],
+              hexColor("#e4fff5"));
+          }
+        }
+
+        const shipX = worldX(player.x);
+        const z = 0;
+        addQuad(vertices, [shipX, .5, z - .88], [shipX - .37, .27, z + .48],
+          [shipX, .38, z + .27], [shipX + .37, .27, z + .48], hexColor("#45cce9"));
+        addTriangle(vertices, [shipX, .5, z - .88], [shipX - .37, .27, z + .48],
+          [shipX, .38, z + .27], hexColor("#75e8ff"));
+        addTriangle(vertices, [shipX, .5, z - .88], [shipX, .38, z + .27],
+          [shipX + .37, .27, z + .48], hexColor("#2b91c5"));
+        addTriangle(vertices, [shipX - .18, .32, z + .15], [shipX - .92, .16, z + .54],
+          [shipX - .35, .18, z - .02], hexColor("#4bbfe3"));
+        addTriangle(vertices, [shipX + .18, .32, z + .15], [shipX + .35, .18, z - .02],
+          [shipX + .92, .16, z + .54], hexColor("#4bbfe3"));
+        addSphere(vertices, [shipX, .37, z - .18], [.13, .09, .27], hexColor("#e5faff"), 7);
+        addTriangle(vertices, [shipX - .12, .17, z + .43], [shipX, .06, z + .95],
+          [shipX + .12, .17, z + .43], hexColor("#ff9e67"));
+        if (shieldRemaining > 0) {
+          addVerticalShieldRing(vertices, shipX, .46, .06, .82, hexColor("#bd9bff"));
+          addVerticalShieldRing(vertices, shipX, .46, .06, .9, hexColor("#795bbf", .72));
+        }
+
+        gl.useProgram(shaderProgram);
+        gl.bindBuffer(gl.ARRAY_BUFFER, vertexBuffer);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(vertices), gl.DYNAMIC_DRAW);
+        gl.enableVertexAttribArray(positionLocation);
+        gl.vertexAttribPointer(positionLocation, 3, gl.FLOAT, false, 24, 0);
+        gl.enableVertexAttribArray(colorLocation);
+        gl.vertexAttribPointer(colorLocation, 3, gl.FLOAT, false, 24, 12);
+        const view = lookAt([0, 4.8, 9], [0, .35, -14], [0, 1, 0]);
+        const projection = perspective(Math.PI / 3.1, Math.max(width / Math.max(height, 1), .2), .1, 90);
+        gl.uniformMatrix4fv(matrixLocation, false, multiplyMatrices(projection, view));
+        gl.clearColor(.018, .027, .07, 1);
+        gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+        gl.drawArrays(gl.TRIANGLES, 0, vertices.length / 6);
+      }
+
+      function render() {
+        if (gl) {
+          drawWorld3D();
+          drawFeedback();
+        } else {
+          draw2D();
+        }
+      }
+
+      function loop(now) {
+        const dt = Math.min(Math.max((now - lastTime) / 1000, 0), .04);
+        lastTime = now;
+        if (running && !paused) update(dt);
+        render();
+        if (running) animationFrame = requestAnimationFrame(loop);
+      }
+
+      window.addEventListener("keydown", event => {
+        if (["ArrowLeft", "ArrowRight", " "].includes(event.key)) event.preventDefault();
+        if ((event.key === "p" || event.key === "P" || event.key === "Escape")
+            && !event.repeat) {
+          togglePause();
+          return;
+        }
+        keys.add(event.key);
+      });
+      window.addEventListener("keyup", event => keys.delete(event.key));
+      window.addEventListener("blur", () => {
+        keys.clear();
+        pointerDown = false;
+      });
+      window.addEventListener("resize", resize);
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "hidden" && running && !paused) setPaused(true);
+      });
+
+      canvas.addEventListener("pointerdown", event => {
+        if (!running || paused) return;
+        pointerDown = true;
+        if (canvas.setPointerCapture) canvas.setPointerCapture(event.pointerId);
+        movePlayerToClientX(event.clientX);
+      });
+      canvas.addEventListener("pointermove", event => {
+        if (pointerDown && running && !paused) movePlayerToClientX(event.clientX);
+      });
+      canvas.addEventListener("pointerup", () => { pointerDown = false; });
+      canvas.addEventListener("pointercancel", () => { pointerDown = false; });
+
+      pauseButton.addEventListener("click", togglePause);
+      document.getElementById("resume").addEventListener("click", () => setPaused(false));
+      document.getElementById("restart").addEventListener("click", resetGame);
+      document.getElementById("overlayRestart").addEventListener("click", resetGame);
+
+      resize();
+      if (typeof ResizeObserver !== "undefined") new ResizeObserver(resize).observe(arena);
+      resetGame();
+    })();
+  </script>
+</body>
+</html>
